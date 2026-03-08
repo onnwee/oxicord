@@ -137,6 +137,11 @@ pub struct UiConfig {
     /// If true, hide messages from blocked users completely instead of showing a placeholder.
     #[serde(default)]
     pub hide_blocked_completely: bool,
+
+    /// Force a specific image rendering protocol instead of auto-detecting.
+    /// Valid values: "auto", "sixel", "kitty", "halfblocks".
+    #[serde(default)]
+    pub image_protocol: ImageProtocol,
 }
 
 impl Default for UiConfig {
@@ -150,8 +155,24 @@ impl Default for UiConfig {
             enable_animations: true,
             notification_duration: 5,
             hide_blocked_completely: false,
+            image_protocol: ImageProtocol::Auto,
         }
     }
+}
+
+/// Image rendering protocol selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, clap::ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum ImageProtocol {
+    /// Auto-detect the best protocol for the terminal.
+    #[default]
+    Auto,
+    /// Force Sixel graphics protocol.
+    Sixel,
+    /// Force Kitty graphics protocol.
+    Kitty,
+    /// Force Unicode halfblock characters (works everywhere).
+    Halfblocks,
 }
 
 /// Notification configuration.
@@ -291,6 +312,9 @@ impl AppConfig {
         }
         if let Some(enable_animations) = args.enable_animations {
             self.ui.enable_animations = enable_animations;
+        }
+        if let Some(image_protocol) = args.image_protocol {
+            self.ui.image_protocol = image_protocol;
         }
     }
 

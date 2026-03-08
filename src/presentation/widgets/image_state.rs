@@ -9,6 +9,7 @@ use ratatui_image::protocol::StatefulProtocol;
 use tokio::sync::oneshot;
 
 use crate::domain::entities::{ImageId, ImageStatus};
+use crate::infrastructure::config::app_config::ImageProtocol;
 
 pub const MAX_IMAGE_HEIGHT: u16 = 20;
 pub const LOAD_BUFFER: usize = 5;
@@ -126,15 +127,19 @@ impl ImageAttachment {
 
     #[must_use]
     pub fn height(&self, width: u16) -> u16 {
+        // Prefer protocol's actual sizing when available — it accounts for
+        // the terminal's real cell dimensions, unlike the metadata estimate.
+        if let Some(protocol) = &self.protocol {
+            let area = Rect::new(0, 0, width, MAX_IMAGE_HEIGHT);
+            return protocol.size_for(Resize::Fit(None), area).height;
+        }
         if let (Some(w), Some(h)) = (self.width, self.height) {
             let aspect = f64::from(h) / f64::from(w);
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let estimated = (f64::from(width) * 0.5 * aspect).ceil() as u16;
             return estimated.clamp(1, MAX_IMAGE_HEIGHT);
-        } else if let Some(protocol) = &self.protocol {
-            let area = Rect::new(0, 0, width, MAX_IMAGE_HEIGHT);
-            return protocol.size_for(Resize::Fit(None), area).height;
-        } else if self.image.is_some() || self.status.is_loading() {
+        }
+        if self.image.is_some() || self.status.is_loading() {
             return 3;
         }
         0
@@ -169,32 +174,46 @@ pub struct ImageManager {
 impl ImageManager {
     #[must_use]
     pub fn new() -> Self {
+        Self::with_protocol(ImageProtocol::Auto)
+    }
+
+    #[must_use]
+    pub fn with_protocol(protocol: ImageProtocol) -> Self {
         let mut picker = Picker::from_query_stdio().unwrap_or_else(|_| Picker::halfblocks());
 
-        let caps = picker.capabilities();
-        let has_sixel = caps
-            .iter()
-            .any(|c| matches!(c, ratatui_image::picker::Capability::Sixel));
-        let has_kitty = caps
-            .iter()
-            .any(|c| matches!(c, ratatui_image::picker::Capability::Kitty));
+        match protocol {
+            ImageProtocol::Sixel => picker.set_protocol_type(ProtocolType::Sixel),
+            ImageProtocol::Kitty => picker.set_protocol_type(ProtocolType::Kitty),
+            ImageProtocol::Halfblocks => picker.set_protocol_type(ProtocolType::Halfblocks),
+            ImageProtocol::Auto => {
+                let caps = picker.capabilities();
+                let has_sixel = caps
+                    .iter()
+                    .any(|c| matches!(c, ratatui_image::picker::Capability::Sixel));
+                let has_kitty = caps
+                    .iter()
+                    .any(|c| matches!(c, ratatui_image::picker::Capability::Kitty));
 
-        if has_sixel && !has_kitty && picker.protocol_type() == ProtocolType::Halfblocks {
-            picker.set_protocol_type(ProtocolType::Sixel);
-        }
+                if has_sixel && !has_kitty && picker.protocol_type() == ProtocolType::Halfblocks {
+                    picker.set_protocol_type(ProtocolType::Sixel);
+                }
 
-        if Self::is_inside_multiplexer() {
-            picker.set_protocol_type(ProtocolType::Halfblocks);
+                // Only force halfblocks for tmux, which lacks graphics protocol support.
+                // Zellij has native Sixel support since v0.31.0, so let its detected
+                // protocol through.
+                if Self::is_inside_tmux() {
+                    picker.set_protocol_type(ProtocolType::Halfblocks);
+                }
+            }
         }
 
         Self { picker }
     }
 
-    fn is_inside_multiplexer() -> bool {
+    fn is_inside_tmux() -> bool {
         std::env::var("TMUX").is_ok()
-            || std::env::var("ZELLIJ").is_ok()
             || std::env::var("TERM_PROGRAM")
-                .map(|v| v.contains("tmux") || v.contains("zellij"))
+                .map(|v| v.contains("tmux"))
                 .unwrap_or(false)
     }
 

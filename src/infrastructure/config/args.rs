@@ -1,4 +1,4 @@
-use super::app_config::LogLevel;
+use super::app_config::{ImageProtocol, LogLevel};
 use clap::Parser;
 use std::path::PathBuf;
 
@@ -61,4 +61,8 @@ pub struct CliArgs {
     /// Accent color (name or hex code).
     #[arg(long)]
     pub accent_color: Option<String>,
+
+    /// Force image rendering protocol (auto, sixel, kitty, halfblocks).
+    #[arg(long, value_enum)]
+    pub image_protocol: Option<ImageProtocol>,
 }

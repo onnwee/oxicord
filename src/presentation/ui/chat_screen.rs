@@ -18,7 +18,7 @@ use crate::domain::keybinding::{Action, Keybind};
 use crate::domain::ports::DirectMessageChannel;
 use crate::domain::search::{SearchKind, SearchPrefix, SearchResult, parse_search_query};
 use crate::domain::services::permission_calculator::PermissionCalculator;
-use crate::infrastructure::config::app_config::QuickSwitcherSortMode;
+use crate::infrastructure::config::app_config::{ImageProtocol, QuickSwitcherSortMode};
 use crate::infrastructure::search::{ChannelSearchProvider, DmSearchProvider, GuildSearchProvider};
 use crate::presentation::commands::{CommandRegistry, HasCommands};
 use crate::presentation::services::markdown_renderer::MarkdownRenderer;
@@ -711,6 +711,7 @@ impl ChatScreenState {
         quick_switcher_order: QuickSwitcherSortMode,
         recents: Vec<crate::domain::search::RecentItem>,
         favorites: Vec<crate::domain::search::RecentItem>,
+        image_protocol: ImageProtocol,
     ) -> Self {
         let mut guilds_tree_state = GuildsTreeState::new();
         guilds_tree_state.set_focused(true);
@@ -769,7 +770,7 @@ impl ChatScreenState {
             entrance_effect,
             pending_duration: std::time::Duration::ZERO,
             has_entered: !enable_animations,
-            image_manager: crate::presentation::widgets::ImageManager::new(),
+            image_manager: crate::presentation::widgets::ImageManager::with_protocol(image_protocol),
             guild_roles: std::collections::HashMap::new(),
             guild_members: std::collections::HashMap::new(),
             raw_channels: std::collections::HashMap::new(),
@@ -3151,6 +3152,7 @@ mod tests {
             QuickSwitcherSortMode::default(),
             vec![],
             vec![],
+            ImageProtocol::Auto,
         )
     }
 

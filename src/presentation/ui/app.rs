@@ -26,7 +26,7 @@ use crate::domain::errors::AuthError;
 use crate::domain::ports::{
     AuthPort, DiscordDataPort, EditMessageRequest, SendMessageRequest, TokenStoragePort,
 };
-use crate::infrastructure::config::app_config::QuickSwitcherSortMode;
+use crate::infrastructure::config::app_config::{ImageProtocol, QuickSwitcherSortMode};
 use crate::infrastructure::discord::{
     DispatchEvent, GatewayClient, GatewayClientConfig, GatewayCommand, GatewayEventKind,
     GatewayIntents, TypingIndicatorManager, identity::ClientIdentity,
@@ -79,6 +79,7 @@ pub struct AppConfig {
     pub theme: Theme,
     pub hide_blocked_completely: bool,
     pub quick_switcher_order: QuickSwitcherSortMode,
+    pub image_protocol: ImageProtocol,
 }
 
 #[allow(clippy::struct_excessive_bools)]
@@ -144,6 +145,7 @@ pub struct App {
     relationship_state: RelationshipState,
     hide_blocked_completely: bool,
     pub quick_switcher_order: QuickSwitcherSortMode,
+    image_protocol: ImageProtocol,
 }
 
 impl App {
@@ -272,6 +274,7 @@ impl App {
             relationship_state: RelationshipState::new(),
             hide_blocked_completely: config.hide_blocked_completely,
             quick_switcher_order: config.quick_switcher_order,
+            image_protocol: config.image_protocol,
         }
     }
 
@@ -1631,6 +1634,7 @@ impl App {
                     sort_mode,
                     recents,
                     favorites,
+                    self.image_protocol,
                 );
 
                 chat_state.set_connection_status(self.connection_status);
@@ -2268,6 +2272,7 @@ mod tests {
             theme,
             hide_blocked_completely: false,
             quick_switcher_order: QuickSwitcherSortMode::default(),
+            image_protocol: ImageProtocol::Auto,
         };
         let app = App::new(auth, data, storage, config, identity);
 

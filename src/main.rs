@@ -96,6 +96,7 @@ fn create_app() -> Result<(App, Option<(String, TokenSource)>)> {
         theme,
         hide_blocked_completely: config.ui.hide_blocked_completely,
         quick_switcher_order: config.quick_switcher_order,
+        image_protocol: config.ui.image_protocol,
     };
 
     let app = App::new(

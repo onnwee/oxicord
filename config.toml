@@ -101,7 +101,7 @@ quick_switcher_order = "recents"
 
 [ui]
 # Group guilds into folders
-group_guilds = false
+group_guilds = true
 
 # Use display name (Global Name) instead of username where available
 use_display_name = true
@@ -119,11 +119,16 @@ show_typing = true
 enable_animations = true
 
 # Notification duration in seconds
-notification_duration = 5
+notification_duration = 7
 
 # If true, hide messages from blocked users completely.
 # If false, show a placeholder "[blocked message]" instead.
 hide_blocked_completely = false
+
+# Force image rendering protocol instead of auto-detecting.
+# Options: "auto", "sixel", "kitty", "halfblocks"
+# Use "sixel" if you're in Zellij and images look broken with auto.
+# image_protocol = "auto"
 
 [notifications]
 # Enable desktop notifications
@@ -134,7 +139,7 @@ internal = true
 
 [theme]
 # Accent color (name or hex code)
-accent_color = "Yellow"
+accent_color = '#9443f0'
 
 # Theme mode: dark, light, auto
 mode = "dark"
